@@ -33,13 +33,19 @@ async function fromFile(file: string): Promise<Loaded | null> {
 }
 
 /**
- * Z odkazu na Google Drive / Docs vytahne id souboru a slozi direct-download URL.
- * Diky tomu jde do promenne vlozit odkaz tak, jak ho Drive nabidne pres "Sdilet".
+ * Z odkazu na Google Drive / Docs slozi URL, ktera vrati primo XLSX.
+ * Nativni Google Sheet se stahuje pres export?format=xlsx, nahrany soubor
+ * na Drivu pres download endpoint. Do promenne tak jde vlozit odkaz tak,
+ * jak ho Google nabidne pres "Sdilet".
  */
 export function normalizeSourceUrl(raw: string): string {
   if (!/(?:drive|docs)\.google\.com/.test(raw)) return raw
   const id = raw.match(/(?:\/d\/|[?&]id=)([\w-]{20,})/)?.[1]
-  return id ? `https://drive.usercontent.google.com/download?id=${id}&export=download` : raw
+  if (!id) return raw
+  if (raw.includes('/spreadsheets/')) {
+    return `https://docs.google.com/spreadsheets/d/${id}/export?format=xlsx`
+  }
+  return `https://drive.usercontent.google.com/download?id=${id}&export=download`
 }
 
 /** XLSX je ZIP, takze zacina "PK". Cokoli jineho je typicky HTML prihlasovaci stranka. */
