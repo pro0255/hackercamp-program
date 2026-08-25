@@ -8,9 +8,9 @@ import {
   Event,
   campClock,
   dayLabel,
-  hhmm,
   isLive,
   matchesQuery,
+  minutesUntil,
   stageFromSlug,
   stageInfo,
   stageOrder,
@@ -19,8 +19,10 @@ import {
 } from '@/lib/program'
 import { getServerSnapshot, getSnapshot, subscribe, toggleFavorite } from '@/lib/favorites'
 import { usePrefs } from './PrefsProvider'
-import { IconClock, IconFilter, IconList, IconSearch, IconStar, IconTimeline } from './icons'
+import { IconFilter, IconList, IconSearch, IconStar, IconTimeline } from './icons'
 import EventDialog from './EventDialog'
+import NextUp from './NextUp'
+import NowPanel from './NowPanel'
 import Timeline from './Timeline'
 import EventList from './EventList'
 import MyProgram from './MyProgram'
@@ -76,7 +78,7 @@ export default function ProgramView({ events }: { events: Event[] }) {
       if (!jumped.current) {
         jumped.current = true
         if (!params.has('den')) {
-          const c = campClock(value)
+          const c = parseSimulatedClock(params.get('cas')) ?? campClock(value)
           if (c) setDay(c.dayIndex)
         }
       }
@@ -86,7 +88,9 @@ export default function ProgramView({ events }: { events: Event[] }) {
     return () => clearInterval(t)
   }, [params])
 
-  const clock: Clock | null = now ? campClock(now) : null
+  // ladeni pred campem: ?cas=1-21:30 simuluje patek 21:30
+  const simulated = parseSimulatedClock(params.get('cas'))
+  const clock: Clock | null = simulated ?? (now ? campClock(now) : null)
   const allStages = useMemo(() => stageOrder(events), [events])
   const scoped = useMemo(
     () => (day === ALL ? events : events.filter((e) => e.dayIndex === day)),
@@ -99,15 +103,16 @@ export default function ProgramView({ events }: { events: Event[] }) {
     (!onlyFavorites || favorites.has(e.id))
 
   const filtered = scoped.filter(matches)
-  const liveNow = clock ? events.filter((e) => isLive(e, clock)) : []
-  const upNext = clock
-    ? events
-        .filter((e) => e.dayIndex === clock.dayIndex && e.start > clock.minutes)
-        .sort((a, b) => a.start - b.start)
-        .filter((e, _, arr) => e.start === arr[0].start)
-    : []
-
   const activeFilterCount = (query ? 1 : 0) + (activeStage ? 1 : 0) + (onlyFavorites ? 1 : 0)
+
+  const surprise = () => {
+    // behem campu prekvapujeme tim, kam se da opravdu jit; jinak cimkoli z vyberu
+    const pool = clock
+      ? events.filter((e) => isLive(e, clock) || (minutesUntil(e, clock) > 0 && minutesUntil(e, clock) <= 120))
+      : filtered
+    const from = pool.length > 0 ? pool : events
+    setPreview(from[Math.floor(Math.random() * from.length)] ?? null)
+  }
 
   return (
     <div className="mx-auto w-full max-w-[90rem] px-4 pb-16 pt-6 sm:px-6">
@@ -118,15 +123,9 @@ export default function ProgramView({ events }: { events: Event[] }) {
         </p>
       </div>
 
-      {clock && (liveNow.length > 0 || upNext.length > 0) && (
-        <section aria-labelledby="prave-ted" className="mt-6 grid gap-4 sm:grid-cols-2">
-          <h2 id="prave-ted" className="sr-only">
-            Aktuálně
-          </h2>
-          <NowCard title="Právě teď" live items={liveNow} />
-          <NowCard title={upNext.length > 0 ? `Následuje v ${hhmm(upNext[0].start)}` : 'Následuje'} items={upNext} />
-        </section>
-      )}
+      <NextUp events={events} favorites={favorites} clock={clock} onSelect={setPreview} onSurprise={surprise} />
+
+      {clock && <NowPanel events={events} clock={clock} onSelect={setPreview} />}
 
       <MyProgram events={events} favorites={favorites} />
 
@@ -322,37 +321,8 @@ export default function ProgramView({ events }: { events: Event[] }) {
   )
 }
 
-function NowCard({ title, live = false, items }: { title: string; live?: boolean; items: Event[] }) {
-  return (
-    <div className={`hc-card border-l-4 p-4 ${live ? 'border-l-hc-red' : 'border-l-line'}`}>
-      <h3
-        className={`flex items-center gap-2 text-sm font-bold uppercase tracking-wider ${
-          live ? 'text-hc-alert' : 'text-muted'
-        }`}
-      >
-        <IconClock className="text-base" />
-        {title}
-      </h3>
-      {items.length === 0 ? (
-        <p className="mt-2 text-base text-muted">Nic naplánovaného.</p>
-      ) : (
-        <ul className="mt-2 space-y-2">
-          {items.map((e) => {
-            const stage = stageInfo(e.stage)
-            return (
-              <li key={e.id} className="flex items-baseline gap-2">
-                <span className="hc-dot mt-1.5 h-2.5 w-2.5 shrink-0" style={stageStyle(stage).dot} aria-hidden="true" />
-                <a href={`/program/${e.id}`} className="text-base font-bold text-hc-link underline">
-                  {e.title}
-                </a>
-                <span className="ml-auto shrink-0 text-sm" style={stageStyle(stage).text}>
-                  {stage.name}
-                </span>
-              </li>
-            )
-          })}
-        </ul>
-      )}
-    </div>
-  )
+function parseSimulatedClock(raw: string | null): Clock | null {
+  const m = raw?.match(/^([0-3])-(\d{1,2}):(\d{2})$/)
+  if (!m) return null
+  return { dayIndex: Number(m[1]), minutes: Number(m[2]) * 60 + Number(m[3]) }
 }

@@ -160,3 +160,34 @@ export function absoluteRange(event: Event) {
   end.setMinutes(event.end)
   return { start, end }
 }
+
+/** URL-safe podoba jmena cloveka (/hacker/jan-soubusta). */
+export function personSlug(name: string) {
+  return stageSlug(name)
+}
+
+/** Vsichni lide s programem: jmeno -> jejich polozky. */
+export function peopleIndex(events: Event[]) {
+  const map = new Map<string, { name: string; handle: string; events: Event[] }>()
+  for (const e of events) {
+    if (!e.speaker) continue
+    const key = personSlug(e.speaker)
+    if (!key) continue
+    const entry = map.get(key) ?? { name: e.speaker, handle: e.handle, events: [] }
+    entry.events.push(e)
+    if (!entry.handle && e.handle) entry.handle = e.handle
+    map.set(key, entry)
+  }
+  return map
+}
+
+/** Kolik minut jeste bezi / za kolik zacina - vuci hodinam campu. */
+export function minutesLeft(e: Event, clock: Clock) {
+  const offset = e.dayIndex === clock.dayIndex ? 0 : e.dayIndex === clock.dayIndex - 1 ? 1440 : NaN
+  return e.end - (clock.minutes + offset)
+}
+
+export function minutesUntil(e: Event, clock: Clock) {
+  if (e.dayIndex !== clock.dayIndex) return NaN
+  return e.start - clock.minutes
+}

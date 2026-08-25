@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { Clock, DAYS, Event, dayLabel, isLive, stageInfo, stageStyle } from '@/lib/program'
+import { Clock, DAYS, Event, dayLabel, isLive, personSlug, stageInfo, stageStyle } from '@/lib/program'
 import FavoriteButton from './FavoriteButton'
 import { IconArrowRight, IconClock } from './icons'
 
@@ -139,7 +139,13 @@ function EventRow({
               {event.title}
             </Link>
           </h5>
-          {event.speaker && <p className="mt-1 text-base text-body">{event.speaker}</p>}
+          {event.speaker && (
+            <p className="mt-1 text-base text-body">
+              <Link href={`/hacker/${personSlug(event.speaker)}`} className="hover:underline">
+                {event.speaker}
+              </Link>
+            </p>
+          )}
           {event.description && (
             <p className="mt-2 line-clamp-3 whitespace-pre-line text-base leading-relaxed text-body">
               {event.description}

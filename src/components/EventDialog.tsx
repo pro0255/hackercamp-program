@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { useEffect, useRef } from 'react'
-import { Event, dayLabel, overlapping, stageInfo, stageStyle } from '@/lib/program'
+import { Event, dayLabel, overlapping, personSlug, stageInfo, stageStyle } from '@/lib/program'
 import FavoriteButton from './FavoriteButton'
 import { IconArrowRight, IconExternal, IconStar } from './icons'
 
@@ -109,7 +109,11 @@ export default function EventDialog({
 
           {(event.speaker || event.handle) && (
             <p className="mt-1.5 text-base text-body">
-              {event.speaker}
+              {event.speaker && (
+                <Link href={`/hacker/${personSlug(event.speaker)}`} className="underline">
+                  {event.speaker}
+                </Link>
+              )}
               {event.speaker && event.handle ? ' · ' : ''}
               {event.handle && <span className="bg-chip px-1 text-hc-link">{event.handle}</span>}
             </p>

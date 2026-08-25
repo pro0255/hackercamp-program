@@ -5,7 +5,7 @@ import EventActions from '@/components/EventActions'
 import SiteFooter from '@/components/SiteFooter'
 import SiteHeader from '@/components/SiteHeader'
 import type { Event } from '@/lib/program'
-import { bySamePerson, dayLabel, overlapping, sameStage, stageInfo, stageSlug, stageStyle } from '@/lib/program'
+import { bySamePerson, dayLabel, overlapping, personSlug, sameStage, stageInfo, stageSlug, stageStyle } from '@/lib/program'
 import { loadProgram } from '@/lib/source'
 
 export const dynamic = 'force-dynamic'
@@ -62,7 +62,11 @@ export default async function EventPage({ params }: PageProps<'/program/[id]'>) 
 
             {(event.speaker || event.handle) && (
               <p className="mt-2 text-lg text-body">
-                {event.speaker}
+                {event.speaker && (
+                  <Link href={`/hacker/${personSlug(event.speaker)}`} className="underline">
+                    {event.speaker}
+                  </Link>
+                )}
                 {event.speaker && event.handle ? ' · ' : ''}
                 {event.handle && <span className="bg-chip px-1 text-hc-link">{event.handle}</span>}
               </p>
@@ -91,6 +95,16 @@ export default async function EventPage({ params }: PageProps<'/program/[id]'>) 
             title={`Další od ${event.speaker || event.handle}`}
             items={person}
             showDay
+            footer={
+              event.speaker ? (
+                <Link
+                  href={`/hacker/${personSlug(event.speaker)}`}
+                  className="inline-block min-h-11 pt-3 text-base font-bold text-hc-link underline"
+                >
+                  Všechno od {event.speaker}
+                </Link>
+              ) : undefined
+            }
           />
         )}
 

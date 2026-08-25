@@ -14,7 +14,8 @@ bílé karty s gradientním akcentem).
 - Hledání bez ohledu na diakritiku a filtr stage; **všechno je v URL**, takže se dá poslat na Slack
 - Odkazy na hackercamp.cz, FAQ, registraci a Slack workspace v patičce
 
-Nahrávání XLSX na uživatelské stránce **není** – dělá to crew přes `/admin` (viz níže).
+Program se nikam nenahrává – čte se přímo z odkazu na soubor (viz níže). `/admin` ukazuje
+aktivní zdroj a umí vynutit načtení hned.
 
 ## Přístupnost (slabý zrak)
 
@@ -35,13 +36,16 @@ hledání na celou šířku, žádné vodorovné posouvání stránky (timeline 
 ## Zdroj dat
 
 Program se čte **za běhu** ze zdrojového XLSX – nic se negeneruje do buildu.
-Bere se první dostupný zdroj:
 
 | Priorita | Zdroj | Nastavení |
 | --- | --- | --- |
-| 1 | Soubor na disku (i připojeném externím / síťovém) | `PROGRAM_XLSX_PATH` |
-| 2 | Přímý download odkaz (Google Drive, S3, SharePoint…) | `PROGRAM_XLSX_URL` |
-| 3 | Ručně nahraný soubor přes `/admin` | `PROGRAM_DATA_DIR` (default `.data/`) |
+| 1 | Soubor na disku (lokální vývoj) | `PROGRAM_XLSX_PATH` |
+| 2 | Odkaz na soubor – v produkci jediný zdroj | `PROGRAM_XLSX_URL` |
+
+U Google Drivu stačí vložit odkaz ze „Sdílet" (soubor musí mít obecný přístup
+**Kdokoli s odkazem**) – direct-download URL si appka dopočítá sama. Stažený soubor
+se drží v cache `PROGRAM_CACHE_TTL` sekund (default 300); nová verze programu = přepsat
+soubor na Drivu, tlačítko na `/admin` načte zdroj hned.
 
 ```bash
 cp .env.example .env.local   # a doplň cestu k XLSX

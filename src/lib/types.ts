@@ -16,7 +16,7 @@ export type Event = {
 
 export type ProgramSource = {
   /** odkud se data vzala - zobrazuje se v hlavicce a na /admin */
-  origin: 'drive' | 'url' | 'upload' | 'none'
+  origin: 'drive' | 'url' | 'none'
   label: string
   updatedAt: string | null
 }
